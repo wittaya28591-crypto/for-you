@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>มีเรื่องจะถามน้องนิก</title>
+<meta name="claude:search" content="A playful Thai New Year page that asks someone to be your partner. Pressing No makes the button run away while hundreds of colourful pleading buttons fill the screen; pressing Yes brings hearts and a thank-you. White card on pink with a chibi boy with puppy ears in a blue hoodie. The answer is sent to the person asking, or can be copied. Also known as a will you be my girlfriend or boyfriend page, or a runaway No button prank.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:#ffc4d2;color:#2a1420;font:400 16px/1.55 Mitr,"Noto Sans Thai",sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+canvas.on{cursor:pointer}
+main{position:relative;height:100%;display:grid;overflow:auto;padding:16px;pointer-events:none}
+section{pointer-events:auto;margin:auto;width:min(100%,390px);background:#fff;border-radius:26px;padding:22px 24px 24px;text-align:center;box-shadow:0 0 26px 10px #fffc,0 14px 40px #b0284a40}
+#from{margin:0;font-weight:500;font-size:18px}
+#tell{margin:10px 0 0;font-size:13px;color:#75606a}
+#done #sent{font-size:15px;color:#75606a;margin-bottom:14px}
+#days{margin:0 0 8px;color:#c9143c;font-size:15px}
+#pic{height:clamp(150px,30vh,220px)}
+#pic svg{height:100%;max-width:100%;display:block;margin:auto}
+#pic.pop svg{animation:pop .35s}
+h1{font-size:clamp(25px,7vw,31px);line-height:1.35;font-weight:500;margin:14px 0 18px;white-space:pre-line}
+#ask{position:relative;height:172px}
+button{font:500 18px Mitr,"Noto Sans Thai",sans-serif;height:52px;border-radius:14px;cursor:pointer;touch-action:manipulation;border:0}
+button:focus-visible{outline:3px solid #7a2ee6;outline-offset:3px}
+#yes,#no{position:absolute;top:0;width:48%}
+#yes{left:0;background:#e3063a;color:#fff}
+#yes:active{background:#b8002c}
+#no{left:52%;background:#fff;color:#5b4650;border:1.5px solid #a08c95;transition:left .2s,top .2s}
+#note{position:absolute;top:60px;width:100%;margin:0;font-size:15px;color:#75606a}
+#done p{margin:0 0 18px;font-size:17px}
+#copy{background:#e3063a;color:#fff;padding:0 20px;font-size:16px;height:46px}
+#again{background:#ffe3ea;color:#a30d31;padding:0 22px;font-size:16px;height:46px}
+[hidden]{display:none!important}
+#pic svg{overflow:visible}.tail{transform-origin:168px 206px;animation:wag .5s ease-in-out infinite alternate}.ear{transform-origin:78px 36px;animation:flop 1.6s ease-in-out infinite alternate}.ear.r{transform-origin:162px 36px;animation-direction:alternate-reverse}
+@keyframes wag{from{transform:rotate(-9deg)}to{transform:rotate(11deg)}}
+@keyframes flop{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@keyframes pop{40%{transform:scale(1.09) rotate(-3deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="cv" aria-hidden="true"></canvas>
+<main><section>
+<p id="from"></p>
+<p id="days"></p>
+<div id="pic"></div>
+<h1 id="title" aria-live="polite"></h1>
+<div id="ask"><button id="yes"></button><p id="note" aria-live="polite"></p><button id="no"></button></div>
+<p id="tell"></p>
+<div id="done" hidden><p id="thanks"></p><p id="sent" role="status"></p><button id="copy" hidden>คัดลอกคำตอบ</button> <button id="again">เล่นอีกครั้ง</button></div>
+</section></main>
+<script>
+{
+// ===== แก้ข้อความตรงนี้ได้เลย =====
+const TEXT = {
+  to: 'น้องนิก',                   // ชื่อคนที่ถูกถาม
+  from: 'เรา',                    // คนถาม ใส่ชื่อตัวเองได้
+  question: 'มาเป็นแฟนกันได้ยัง?',
+  yes: 'เป็น',
+  no: 'ไม่เป็น',
+  doneTitle: 'เย้! เป็นแฟนกันแล้วนะ',
+  thanks: 'ขอบคุณที่ตอบตกลงนะ ปีใหม่นี้และปีต่อๆ ไป ขอเคานต์ดาวน์ข้างๆ เธอเลย',
+  notes: ['คิดใหม่อีกทีนะ', 'กดผิดแน่ๆ เลย'],   // ข้อความตอนกด "ไม่เป็น" ครั้งแรกๆ
+  pleas: ['พลีสสส', 'นะๆๆ เป็นเถอะ', 'ขออีกทีนะ', 'กดผิดใช่ไหม', 'สงสารเค้าหน่อย', 'จะดูแลอย่างดีเลย',
+    'เดี๋ยวเลี้ยงหมูกระทะ', 'ปีนี้เหงาพอแล้ว', 'อย่าให้เค้าโสดข้ามปี', 'เคานต์ดาวน์ด้วยกันนะ', 'ไม่เอาไม่ปฏิเสธสิ', 'คิดใหม่ได้ไหม', 'งอนแล้วนะ']
+};
+// ===== แจ้งเตือนผ่านแอป ntfy: กดติดตามหัวข้อนี้ในแอป (เว้นว่าง = ปิดแจ้งเตือน) =====
+const TOPIC = 'ask-ae75043a3ffae094559e';
+// ==================================
+const $ = i => document.getElementById(i), cv = $('cv'), g = cv.getContext('2d');
+const COLORS = ['#e3063a', '#ff7a1a', '#ffc61a', '#19c46b', '#1aa7ee', '#6b2be0', '#ff4f8b'];
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+let pills = [], count = 0, presses = 0, queue = 0, hearts = [], raf = 0, W = 0, H = 0, over = false;
+
+// ---------- ตัวการ์ตูน ----------
+function chibi(m) {
+  const L = 'stroke="#5b3a40" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"';
+  const skin = 'fill="#ffe9dc"', blue = 'fill="#4a68c8"';
+  const bigEye = (x, wet) => `<ellipse cx="${x}" cy="117" rx="${wet ? 13 : 10.5}" ry="${wet ? 16 : 14}" fill="url(#iris)"/><path d="M${x < 120 ? x - 15 : x + 15} ${wet ? 110 : 112}Q${x < 120 ? x - 8 : x + 8} ${wet ? 98 : 100} ${x < 120 ? x + 9 : x - 9} ${wet ? 101 : 103}" fill="none" ${L} style="stroke-width:4px"/><circle cx="${x - 4}" cy="111" r="${wet ? 5.4 : 4}" fill="#fff"/><circle cx="${x + 4.5}" cy="124" r="${wet ? 3.4 : 2.2}" fill="#fff"/>${wet ? `<path d="M${x - 11} 129q11 7 22 0-3 6-11 6t-11-6z" fill="#bfe6ff"/>` : ''}`;
+  const both = f => f(93) + f(147);
+  const eyes = {
+    shy: both(x => bigEye(x)),
+    beg: both(x => bigEye(x, true)),
+    shock: both(x => `<circle cx="${x}" cy="116" r="15" fill="#fff" ${L}/><circle cx="${x}" cy="117" r="3.6" fill="#5b3a40"/>`),
+    cry: `<path d="M83 124q-9 24-5 36h17q3-20-1-36zM157 124q9 24 5 36h-17q-3-20 1-36z" fill="#8fd4fb"/><path d="M88 128q-3 14-1 28M152 128q3 14 1 28" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M80 112l22 7-21 7M160 112l-22 7 21 7" fill="none" ${L}/>`,
+    peek: both(x => bigEye(x, true)),
+    happy: both(x => `<path d="M${x - 13} 121q13-18 26 0" fill="none" ${L} style="stroke-width:4.4px"/>`)
+  }[m];
+  const brow = {
+    shy: 'M84 97q7-7 16-7M156 97q-7-7-16-7', beg: 'M80 100q9-3 17-11M160 100q-9-3-17-11', shock: 'M82 92q8-7 17-5M158 92q-8-7-17-5',
+    cry: 'M80 102l18-8M160 102l-18-8', peek: 'M80 100q9-3 17-11M160 100q-9-3-17-11', happy: 'M83 97q9-8 18-3M157 97q-9-8-18-3'
+  }[m];
+  const mouth = {
+    shy: `<path d="M109 136q5.5 6 11 0 5.5 6 11 0" fill="none" ${L}/>`,
+    beg: `<path d="M111 141q4-6 9-1 5-5 9 1" fill="none" ${L}/>`,
+    shock: `<path d="M112 140q0-9 8-9t8 9-8 9-8-9z" fill="#c2405a" ${L}/>`,
+    cry: `<path d="M106 146q3-14 14-14t14 14q-7-4-14 0-7-4-14 0z" fill="#c2405a" ${L}/>`,
+    peek: '',
+    happy: `<path d="M106 132q7 4 14 0 7 4 14 0 0 19-14 19t-14-19z" fill="#c2405a" ${L}/><path d="M112 146q8-7 16 0-8 6-16 0z" fill="#ff9fb0"/>`
+  }[m];
+  const blush = [76, 164].map(x => `<ellipse cx="${x}" cy="135" rx="12" ry="7" fill="#ffb3b8"/><path d="M${x - 5} 138l3-7M${x + 1} 138l3-7" stroke="#f0717f" stroke-width="2.2" stroke-linecap="round"/>`).join('');
+  const head = `
+<path d="M53 106C42 46 80 20 120 20s78 26 67 86l-3 20-7-4-4 14-8-3-5 9H80l-5-9-8 3-4-14-7 4z" fill="#302f44" ${L}/>
+<path d="M66 116c-14-5-17 18-2 20M174 116c14-5 17 18 2 20" ${skin} ${L}/>
+<path d="M63 104c0 36 28 54 57 54s57-18 57-54c0-32-26-48-57-48s-57 16-57 48z" ${skin} ${L}/>${blush}
+<path d="M57 119C40 62 76 23 120 23s80 39 63 96l-6-12-5 15c-2-16-6-29-13-41-1 9-6 15-14 19 1-8-1-15-6-22-8 13-20 20-36 23 3-5 4-10 3-15-8 9-17 14-26 16-5 5-9 12-11 20l-5-14z" fill="url(#hair)" ${L}/>
+<path d="M112 25q-12-10-4-20 1 9 9 11-1-8 7-13-2 10 6 13 5-1 7-5 1 9-9 15" fill="#4e4c68" ${L}/>
+<path d="M92 50q28-13 56 0" fill="none" stroke="#7c7aa0" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 12 22 12"/>
+<g class="ear"><path d="M80 32C54 20 32 42 30 78c0 18 16 22 26 8 7-12 12-34 24-54z" fill="#fff6ea" ${L}/><path d="M33 64c-5 20 6 34 20 24-8-6-14-14-20-24z" fill="#c08350"/></g>
+<g class="ear r"><path d="M160 32c26-12 48 10 50 46 0 18-16 22-26 8-7-12-12-34-24-54z" fill="#fff6ea" ${L}/><path d="M207 64c5 20-6 34-20 24 8-6 14-14 20-24z" fill="#c08350"/></g>
+<path d="${brow}" fill="none" ${L} style="stroke-width:4.6px"/>${eyes}${mouth}`;
+  const tail = `<g class="tail"><path d="M166 214c22 6 46-6 44-34-1-12-14-12-16-2-2 12-12 18-30 16z" fill="#c08350" ${L}/><path d="M209 176c-1-9-13-10-15 0-1 5-3 8-6 11 9 2 17-2 21-11z" fill="#fff6ea"/></g>`;
+  const body = `<path d="M88 152c-20 16-28 50-26 84h116c2-34-6-68-26-84z" ${blue} ${L}/>
+<path d="M66 236c2-16 10-24 26-24s22 10 22 24M126 236c0-14 6-24 22-24s24 8 26 24" fill="#2f3a6b" ${L}/>
+<path d="M80 154q40 24 80 0 6 10-4 17-36 16-72 0-10-7-4-17z" fill="#86a3ee" ${L}/><path d="M108 176v16M132 176v16" ${L} stroke="#fff" stroke-width="3.5"/>`;
+  const sleeve = (d, x, y) => `<path d="${d}" fill="none" stroke="#5b3a40" stroke-width="28" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#4a68c8" stroke-width="21.5" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="10.5" ${skin} ${L}/>`;
+  const arms = {
+    shy: sleeve('M80 184Q84 206 104 202', 113, 199) + sleeve('M160 184Q156 206 136 202', 127, 199),
+    beg: sleeve('M78 192Q80 196 92 184', 98, 174) + sleeve('M162 192Q160 196 148 184', 142, 174),
+    shock: sleeve('M76 194Q58 180 62 164', 64, 152) + sleeve('M164 194Q182 180 178 164', 176, 152),
+    cry: sleeve('M80 184Q76 206 82 214', 86, 224) + sleeve('M160 184Q164 206 158 214', 154, 224),
+    happy: `<path d="M120 236c-62-34-44-74-18-70 10 2 16 10 18 16 2-6 8-14 18-16 26-4 44 36-18 70z" fill="#ff8fa8" ${L}/><path d="M88 186q2-9 11-10" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>` + sleeve('M72 190Q66 208 78 212', 91, 212) + sleeve('M168 190Q174 208 162 212', 149, 212)
+  }[m];
+  const heart = (x, y, k, c) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 9C-18-4-8-16 0-6 8-16 18-4 0 9z" fill="${c}" ${L} style="stroke-width:2.4px"/>`;
+  const star = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-12Q1.5-1.5 12 0 1.5 1.5 0 12-1.5 1.5-12 0-1.5-1.5 0-12z" fill="#ffd84d" ${L} style="stroke-width:1.8px"/>`;
+  const fx = {
+    shy: heart(212, 134, 1, '#ff8fa8'), beg: star(24, 118, 1.2) + star(218, 128, .9) + star(212, 20, .8),
+    shock: `<path d="M20 30l14 12M10 62l15 4M220 30l-14 12M230 62l-15 4" ${L}/>`,
+    cry: '<path d="M30 226q12-10 26 0-12 9-26 0zM184 228q12-10 28 0-14 9-28 0z" fill="#8fd4fb"/>',
+    peek: `<path d="M206 118q-12 16 0 20t0-20z" fill="#8fd4fb" ${L} style="stroke-width:2.4px"/>`,
+    happy: heart(22, 116, 1.4, '#ff5f82') + heart(220, 122, 1.1, '#ff8fa8') + heart(212, 24, .9, '#ff5f82')
+  }[m];
+  const scene = m === 'peek'
+    ? `<g transform="translate(0 34)">${head}</g><path d="M14 180h212v60H14z" fill="#ffd0a0" ${L}/><path d="M14 180h212v14H14z" fill="#f3b57c" ${L}/>
+<circle cx="82" cy="182" r="12" ${skin} ${L}/><circle cx="158" cy="182" r="12" ${skin} ${L}/>${heart(120, 218, 1.3, '#e8304f')}`
+    : tail + body + (m === 'shy' || m === 'cry' || m === 'happy' ? arms + head : head + arms);
+  return `<svg viewBox="-4 -2 248 242" role="img" aria-label="เด็กผู้ชายจิบิหูหมาใส่ฮู้ดสีน้ำเงิน"><defs>
+<linearGradient id="hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#53516e"/><stop offset="1" stop-color="#3b3a52"/></linearGradient>
+<linearGradient id="iris" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2a2c"/><stop offset=".55" stop-color="#7d4636"/><stop offset="1" stop-color="#dc8f5c"/></linearGradient></defs>${scene}${fx}</svg>`;
+}
+function mood(m) { const p = $('pic'); p.innerHTML = chibi(m); p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop'); }
+
+// ---------- ปุ่มอ้อน + หัวใจ วาดบน canvas ให้ลื่นแม้มีหลายพันปุ่ม ----------
+function drawPill(p) {
+  g.save(); g.translate(p.x * W, p.y * H); g.rotate(p.r);
+  g.font = '500 15px Mitr,"Noto Sans Thai",sans-serif';
+  const w = g.measureText(p.t).width + 26;
+  g.beginPath();
+  if (g.roundRect) g.roundRect(-w / 2, -17, w, 34, 9); else g.rect(-w / 2, -17, w, 34);
+  g.fillStyle = p.c; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#ffffffb0'; g.stroke();
+  g.fillStyle = p.c === '#ffc61a' ? '#2a1420' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.t, 0, 1);
+  g.restore();
+}
+function addPill() {
+  const p = { x: rnd(-.02, 1.02), y: rnd(-.01, 1.01), r: rnd(-.16, .16), t: pick(TEXT.pleas), c: pick(COLORS) };
+  pills.push(p); if (pills.length > 900) pills.shift();
+  drawPill(p); count++;
+}
+function drawHeart(h) {
+  g.save(); g.translate(h.x, h.y); g.rotate(h.r); g.scale(h.s, h.s); g.fillStyle = h.c;
+  g.beginPath(); g.moveTo(0, 9); g.bezierCurveTo(-18, -4, -8, -16, 0, -6); g.bezierCurveTo(8, -16, 18, -4, 0, 9); g.fill(); g.restore();
+}
+function frame() {
+  raf = 0;
+  if (over) {
+    g.clearRect(0, 0, W, H);
+    for (const h of hearts) { h.y += h.v; h.x += Math.sin(h.y / 40 + h.p) * .8; if (h.y > H + 30) { h.y = -30; h.x = rnd(0, W); } drawHeart(h); }
+    if (still) return;
+  } else {
+    const n = still ? queue : Math.min(queue, Math.max(3, Math.ceil(queue / 14)));
+    for (let i = 0; i < n; i++) addPill();
+    queue -= n;
+    if (presses > TEXT.notes.length) $('note').textContent = `ปุ่มอ้อนขึ้นมาแล้ว ${count.toLocaleString('en-US')} ปุ่ม`;
+    if (!queue) return;
+  }
+  kick();
+}
+function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+function size() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+  if (over) kick(); else pills.forEach(drawPill);
+}
+
+// ---------- เกม ----------
+const told = {};
+async function tell(key, title, message, tag) {          // ส่งแจ้งเตือนครั้งเดียวต่อเหตุการณ์
+  if (told[key]) return true;
+  if (!TOPIC) return false;
+  for (let i = 0; i < 3; i++) {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 6000);
+    try {
+      const res = await fetch('https://ntfy.sh/', { method: 'POST', keepalive: true, signal: stop.signal, body: JSON.stringify({ topic: TOPIC, title, message, tags: [tag], priority: 4 }) });
+      if (res.ok) return told[key] = true;
+      if (res.status < 500 && res.status !== 429) return false;
+    } catch (e) { /* ลองใหม่ */ } finally { clearTimeout(timer); }
+    if (i < 2) await new Promise(ok => setTimeout(ok, 700 * (i + 1)));
+  }
+  return false;
+}
+function sayNo() {
+  presses++;
+  if (presses === 1) tell('no', 'มีคนกด "ไม่เป็น"', 'ปุ่มอ้อนกำลังช่วยอยู่ ลุ้นต่อนะ', 'pleading_face');
+  mood(['beg', 'shock', 'cry', 'peek'][(presses - 1) % 4]);
+  const b = $('no'), old = parseFloat(b.style.left) || 52;
+  let x; do x = rnd(0, 52); while (Math.abs(x - old) < 14);
+  b.style.left = x + '%'; b.style.top = rnd(94, 118) + 'px';
+  if (presses <= TEXT.notes.length) $('note').textContent = TEXT.notes[presses - 1];
+  queue += [12, 50, 140, 300, 450][presses - 1] || 700;
+  cv.classList.add('on'); kick();
+}
+function sayYes(how) {
+  if (over) return;
+  const no = presses;
+  over = true; queue = 0; pills = [];
+  hearts = Array.from({ length: 70 }, () => ({ x: rnd(0, W), y: still ? rnd(0, H) : rnd(-H, 0), v: rnd(1.2, 3.4), s: rnd(.8, 2.2), r: rnd(-.4, .4), p: rnd(0, 6), c: pick(['#e3063a', '#ff4f8b', '#fff', '#ffc61a']) }));
+  cv.classList.remove('on'); mood('happy');
+  $('title').textContent = TEXT.doneTitle; $('ask').hidden = true; $('done').hidden = false; $('tell').hidden = true;
+  $('again').focus({ preventScroll: true }); kick();
+  $('copy').hidden = true; $('sent').textContent = `กำลังส่งคำตอบให้${TEXT.from}…`;
+  tell('yes', 'ตอบตกลงเป็นแฟนแล้ว!', `ตอบด้วย${how}` + (no ? ` หลังกด "ไม่เป็น" ไป ${no} ครั้ง` : ' โดยไม่กด "ไม่เป็น" เลย'), 'heart').then(ok => {
+    if (!over) return;
+    $('sent').textContent = ok ? `ส่งคำตอบให้${TEXT.from}แล้ว` : `ส่งแจ้งเตือนไม่ได้ คัดลอกคำตอบไปบอก${TEXT.from}แทนนะ`;
+    $('copy').hidden = ok;
+  });
+}
+function start() {
+  over = false; pills = []; hearts = []; count = presses = queue = 0;
+  g.clearRect(0, 0, W, H); cv.classList.remove('on');
+  const now = new Date(), y = now.getFullYear(), jan = now.getMonth() === 0;
+  const left = Math.round((Date.UTC(y + 1, 0, 1) - Date.UTC(y, now.getMonth(), now.getDate())) / 864e5);
+  $('days').textContent = jan ? `สวัสดีปีใหม่ ${y}` : left === 1 ? 'พรุ่งนี้ปีใหม่แล้ว' : `อีก ${left} วันจะขึ้นปีใหม่`;
+  $('title').textContent = (jan ? 'ปีใหม่แล้ว' : 'จะสิ้นปีแล้ว') + '\n' + TEXT.question;
+  $('yes').textContent = TEXT.yes; $('no').textContent = TEXT.no; $('thanks').textContent = TEXT.thanks;
+  $('note').textContent = ''; $('no').style.left = $('no').style.top = '';
+  $('ask').hidden = false; $('done').hidden = true; mood('shy');
+  $('from').textContent = `${TEXT.to} ${TEXT.from}มีเรื่องจะถาม`; $('tell').hidden = false; $('tell').textContent = `กดแล้ว${TEXT.from}จะรู้คำตอบนะ`; $('copy').textContent = 'คัดลอกคำตอบ';
+}
+$('no').onclick = sayNo; $('yes').onclick = () => sayYes('ปุ่ม "' + TEXT.yes + '"'); $('again').onclick = start;
+cv.onclick = () => { if (pills.length) sayYes('ปุ่มอ้อน'); };   // ปุ่มอ้อนทุกปุ่ม = ตอบตกลง
+$('copy').onclick = async () => {
+  const t = 'ตกลง เป็นแฟนกันนะ';
+  try { await navigator.clipboard.writeText(t); $('copy').textContent = 'คัดลอกแล้ว'; } catch (e) { $('sent').textContent = `ส่งข้อความนี้ให้${TEXT.from}: ${t}`; }
+};
+addEventListener('resize', size);
+size(); start();
+}
+</script></body></html>
