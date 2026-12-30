@@ -2,7 +2,7 @@
 <html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>มีเรื่องจะถามน้องนิก</title>
-<meta name="claude:search" content="A playful Thai New Year page that asks someone to be your partner. Pressing No makes the button run away while hundreds of colourful pleading buttons fill the screen; pressing Yes brings hearts and a thank-you. White card on pink with a chibi boy with puppy ears in a blue hoodie. The answer is sent to the person asking, or can be copied. Also known as a will you be my girlfriend or boyfriend page, or a runaway No button prank.">
+<meta name="claude:search" content="A playful Thai New Year page that asks someone to be your partner. Pressing No makes the button run away while hundreds of colourful pleading buttons fill the screen. White card on pink with a chibi boy with puppy ears in a blue hoodie. Saying Yes opens a pretend fingerprint scan, held down to finish, then a stamped joke application form. The answer is sent to the person asking, or can be copied. Also known as a will you be my girlfriend or boyfriend page, or a runaway No button prank.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0}
@@ -28,9 +28,35 @@ button:focus-visible{outline:3px solid #7a2ee6;outline-offset:3px}
 #yes:active{background:#b8002c}
 #no{left:52%;background:#fff;color:#5b4650;border:1.5px solid #a08c95;transition:left .2s,top .2s}
 #note{position:absolute;top:60px;width:100%;margin:0;font-size:15px;color:#75606a}
-#done p{margin:0 0 18px;font-size:17px}
+#done p{margin:0 0 12px;font-size:16px}
 #copy{background:#e3063a;color:#fff;padding:0 20px;font-size:16px;height:46px}
 #again{background:#ffe3ea;color:#a30d31;padding:0 22px;font-size:16px;height:46px}
+#ring{position:relative;display:block;margin:0 auto;width:176px;height:176px;border-radius:50%;background:#fff6f8;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#ring svg{width:100%;height:100%;display:block;pointer-events:none}
+#ring.on{background:#ffe9ee}
+#bar{transition:none}
+#hint{margin:12px 0 2px;font-size:16px;color:#5b4650}
+#scan small{display:block;white-space:pre-line;font-size:13px;color:#75606a}
+#back{background:none;color:#75606a;font-size:15px;font-weight:400;height:44px;padding:0 16px;text-decoration:underline;text-underline-offset:4px}
+#done{text-align:center}
+#form{position:relative;display:flex;align-items:center;gap:14px;text-align:left;background:#fff6f8;border:1.5px solid #f3c3cf;border-radius:16px;padding:12px 16px;margin:0 0 12px}
+#form svg{width:58px;flex:none}
+#form b{display:block;font-weight:500;font-size:18px}
+#form span{color:#c9143c;font-size:15px}
+#stamp{position:absolute;right:8px;bottom:-12px;width:68px;height:68px;border:3px solid #c9143c;border-radius:50%;display:grid;place-items:center;color:#c9143c;font-weight:500;font-size:15px;background:#fffc;transform:rotate(-14deg);opacity:0}
+#stamp.in{opacity:1;animation:stamp .35s}
+#done ul{list-style:none;margin:0 0 12px;padding:0 4px;text-align:left;font-size:15px}
+#done li{opacity:0;padding-left:26px;position:relative;line-height:1.75;transition:opacity .3s}
+#done li.in{opacity:1}
+#done li::before{content:"";position:absolute;left:5px;top:6px;width:6px;height:11px;border:solid #e3063a;border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}
+body.end #pic{height:clamp(112px,20vh,170px)}
+body.scan #pic{height:clamp(110px,20vh,160px)}
+body.scan h1,body.end h1{margin:8px 0 12px;font-size:25px}
+#toast{position:fixed;z-index:2;top:12px;left:0;right:0;margin:auto;width:min(calc(100% - 24px),370px);display:flex;gap:12px;align-items:center;background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 8px 30px #6b102e4d;font-size:14px;line-height:1.4;transform:translateY(-140%);visibility:hidden;transition:transform .35s,visibility .35s;pointer-events:none}
+#toast.in{transform:none;visibility:visible}
+#toast svg{width:42px;flex:none}
+#toast b{display:block;font-weight:500;font-size:15px}
+@keyframes stamp{from{transform:rotate(-14deg) scale(2.4);opacity:0}}
 [hidden]{display:none!important}
 #pic svg{overflow:visible}.tail{transform-origin:168px 206px;animation:wag .5s ease-in-out infinite alternate}.ear{transform-origin:78px 36px;animation:flop 1.6s ease-in-out infinite alternate}.ear.r{transform-origin:162px 36px;animation-direction:alternate-reverse}
 @keyframes wag{from{transform:rotate(-9deg)}to{transform:rotate(11deg)}}
@@ -39,6 +65,7 @@ button:focus-visible{outline:3px solid #7a2ee6;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <canvas id="cv" aria-hidden="true"></canvas>
+<div id="toast" role="status"><svg viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="12" fill="#e3063a"/><path d="M21 32C4 20 13 9 21 17c8-8 17 3 0 15z" fill="#fff"/></svg><div><b id="toastT"></b><span id="toastM"></span></div></div>
 <main><section>
 <p id="from"></p>
 <p id="days"></p>
@@ -46,7 +73,8 @@ button:focus-visible{outline:3px solid #7a2ee6;outline-offset:3px}
 <h1 id="title" aria-live="polite"></h1>
 <div id="ask"><button id="yes"></button><p id="note" aria-live="polite"></p><button id="no"></button></div>
 <p id="tell"></p>
-<div id="done" hidden><p id="thanks"></p><p id="sent" role="status"></p><button id="copy" hidden>คัดลอกคำตอบ</button> <button id="again">เล่นอีกครั้ง</button></div>
+<div id="scan" hidden><button id="ring" aria-label="แตะค้างเพื่อสแกนนิ้ว"></button><p id="hint" role="status"></p><small id="joke"></small><button id="back">ย้อนกลับ</button></div>
+<div id="done" hidden><div id="form"><i id="mini"></i><div><b id="formName"></b><span id="who"></span></div><div id="stamp"></div></div><ul id="ticks"></ul><p id="thanks"></p><p id="sent" role="status"></p><button id="copy" hidden>คัดลอกคำตอบ</button> <button id="again">เล่นอีกครั้ง</button></div>
 </section></main>
 <script>
 {
@@ -57,6 +85,13 @@ const TEXT = {
   question: 'มาเป็นแฟนกันได้ยัง?',
   yes: 'เป็น',
   no: 'ไม่เป็น',
+  scanTitle: 'วางนิ้วของคุณตรงนี้',      // ===== หน้าสแกนนิ้ว =====
+  scanHint: 'แตะค้างจนสแกนเสร็จ',
+  toastTitle: 'ระบบสมัครแฟนอัตโนมัติ',
+  toastText: 'ได้รับใบสมัครของคุณแล้ว',
+  form: 'ใบสมัครเป็นแฟน',
+  stamp: 'อนุมัติ',
+  ticks: ['บันทึกลายนิ้วมือเรียบร้อย', 'ติ๊กยอมรับเงื่อนไขแทนให้แล้ว', 'ความเข้ากัน 99.9%'],
   doneTitle: 'เย้! เป็นแฟนกันแล้วนะ',
   thanks: 'ขอบคุณที่ตอบตกลงนะ ปีใหม่นี้และปีต่อๆ ไป ขอเคานต์ดาวน์ข้างๆ เธอเลย',
   notes: ['คิดใหม่อีกทีนะ', 'กดผิดแน่ๆ เลย'],   // ข้อความตอนกด "ไม่เป็น" ครั้งแรกๆ
@@ -209,22 +244,73 @@ function sayNo() {
   queue += [12, 50, 140, 300, 450][presses - 1] || 700;
   cv.classList.add('on'); kick();
 }
-function sayYes(how) {
-  if (over) return;
+// ---------- สแกนนิ้ว (เป็นแค่ลูกเล่น ไม่มีการเก็บลายนิ้วมือ) ----------
+let how = '', held = 0, holdAt = 0, scanRaf = 0, timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+const DASH = ['', '20 5', '34 6 12 5', '50 7 22 6', '18 6 60 7', '74 8 30 6', '40 7 16 6 64 8', '90 9 34 7'];
+const print = c => `<g fill="none" stroke="${c}" stroke-width="3.1" stroke-linecap="round">` +
+  DASH.map((d, k) => `<ellipse cx="100" cy="100" rx="${4 + k * 5.4}" ry="${5 + k * 6.9}" stroke-dasharray="${d}" stroke-dashoffset="${k * 17}"/>`).join('') + '</g>';
+$('ring').innerHTML = `<svg viewBox="0 0 200 200" aria-hidden="true"><defs><clipPath id="lvl"><rect id="fill" x="40" y="160" width="120" height="0"/></clipPath></defs>
+<circle cx="100" cy="100" r="94" fill="none" stroke="#e3063a" stroke-width="4" stroke-linecap="round" stroke-dasharray=".1 11.71"/>
+<circle id="bar" cx="100" cy="100" r="94" fill="none" stroke="#e3063a" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200" transform="rotate(-90 100 100)"/>
+${print('#b9a5ad')}<g clip-path="url(#lvl)">${print('#e3063a')}</g></svg>`;
+$('mini').outerHTML = `<svg viewBox="50 40 100 120" aria-hidden="true">${print('#e3063a')}</svg>`;
+function progress(p) {
+  $('bar').setAttribute('stroke-dasharray', `${p * 100} 200`);
+  $('bar').style.opacity = p ? 1 : 0;
+  $('fill').setAttribute('y', 160 - 120 * p); $('fill').setAttribute('height', 120 * p);
+}
+function sayYes(by) {
+  if (over || scanning()) return;
+  how = by; queue = 0; cv.classList.remove('on');
+  document.body.className = 'scan';
+  mood('shy'); $('title').textContent = TEXT.scanTitle; $('hint').textContent = TEXT.scanHint;
+  $('joke').textContent = `แค่เล่นๆ ไม่ได้เก็บลายนิ้วมือจริง\nสแกนเสร็จแล้ว${TEXT.from}จะรู้คำตอบนะ`;
+  for (const i of ['from', 'days', 'ask', 'tell']) $(i).hidden = true;
+  $('scan').hidden = false; progress(0); $('ring').focus({ preventScroll: true });
+}
+const scanning = () => document.body.className === 'scan';
+function press() {
+  if (held || !scanning()) return;
+  held = 1; holdAt = performance.now(); $('ring').classList.add('on');
+  const step = now => {
+    if (!held) return;
+    const p = Math.min(1, Math.max(0, now - holdAt) / 1900);
+    progress(p); $('hint').textContent = `กำลังสแกน ${Math.round(p * 100)}%`;
+    if (p < 1) scanRaf = requestAnimationFrame(step); else { release(); approve(); }
+  };
+  scanRaf = requestAnimationFrame(step);
+}
+function release() { held = 0; cancelAnimationFrame(scanRaf); $('ring').classList.remove('on'); }
+function letGo() {
+  if (!held) return;
+  release(); progress(0); $('hint').textContent = 'ปล่อยเร็วไป แตะค้างอีกนิดนะ';
+}
+function approve() {
   const no = presses;
-  over = true; queue = 0; pills = [];
+  over = true; pills = [];
+  try { navigator.vibrate?.(60); } catch (e) { /* ไม่รองรับก็ข้าม */ }
+  document.body.className = 'end'; $('scan').hidden = true; $('done').hidden = false;
+  mood('happy'); $('title').textContent = TEXT.doneTitle;
+  $('toastT').textContent = TEXT.toastTitle; $('toastM').textContent = TEXT.toastText;
+  $('toast').classList.add('in'); later(() => $('toast').classList.remove('in'), 3200);
+  [...$('ticks').children].forEach((li, k) => later(() => li.classList.add('in'), 500 + k * 600));
+  later(() => $('stamp').classList.add('in'), 500 + TEXT.ticks.length * 600);
   hearts = Array.from({ length: 70 }, () => ({ x: rnd(0, W), y: still ? rnd(0, H) : rnd(-H, 0), v: rnd(1.2, 3.4), s: rnd(.8, 2.2), r: rnd(-.4, .4), p: rnd(0, 6), c: pick(['#e3063a', '#ff4f8b', '#fff', '#ffc61a']) }));
-  cv.classList.remove('on'); mood('happy');
-  $('title').textContent = TEXT.doneTitle; $('ask').hidden = true; $('done').hidden = false; $('tell').hidden = true;
   $('again').focus({ preventScroll: true }); kick();
   $('copy').hidden = true; $('sent').textContent = `กำลังส่งคำตอบให้${TEXT.from}…`;
-  tell('yes', 'ตอบตกลงเป็นแฟนแล้ว!', `ตอบด้วย${how}` + (no ? ` หลังกด "ไม่เป็น" ไป ${no} ครั้ง` : ' โดยไม่กด "ไม่เป็น" เลย'), 'heart').then(ok => {
+  tell('yes', 'ตอบตกลงเป็นแฟนแล้ว!', `ตอบด้วย${how} และสแกนนิ้วยืนยันแล้ว` + (no ? ` หลังกด "ไม่เป็น" ไป ${no} ครั้ง` : ' โดยไม่กด "ไม่เป็น" เลย'), 'heart').then(ok => {
     if (!over) return;
     $('sent').textContent = ok ? `ส่งคำตอบให้${TEXT.from}แล้ว` : `ส่งแจ้งเตือนไม่ได้ คัดลอกคำตอบไปบอก${TEXT.from}แทนนะ`;
     $('copy').hidden = ok;
   });
 }
 function start() {
+  timers.forEach(clearTimeout); timers = []; release();
+  document.body.className = ''; $('scan').hidden = true; $('toast').classList.remove('in'); $('stamp').classList.remove('in');
+  $('from').hidden = $('days').hidden = false;
+  $('form').querySelector('b').textContent = TEXT.form; $('who').textContent = 'ผู้สมัคร: ' + (TEXT.to || 'เจ้าของลายนิ้วมือนี้'); $('stamp').textContent = TEXT.stamp;
+  $('ticks').replaceChildren(...TEXT.ticks.map(t => Object.assign(document.createElement('li'), { textContent: t })));
   over = false; pills = []; hearts = []; count = presses = queue = 0;
   g.clearRect(0, 0, W, H); cv.classList.remove('on');
   const now = new Date(), y = now.getFullYear(), jan = now.getMonth() === 0;
@@ -236,7 +322,13 @@ function start() {
   $('ask').hidden = false; $('done').hidden = true; mood('shy');
   $('from').textContent = `${TEXT.to} ${TEXT.from}มีเรื่องจะถาม`; $('tell').hidden = false; $('tell').textContent = `กดแล้ว${TEXT.from}จะรู้คำตอบนะ`; $('copy').textContent = 'คัดลอกคำตอบ';
 }
-$('no').onclick = sayNo; $('yes').onclick = () => sayYes('ปุ่ม "' + TEXT.yes + '"'); $('again').onclick = start;
+$('no').onclick = sayNo; $('yes').onclick = () => sayYes('ปุ่ม "' + TEXT.yes + '"'); $('again').onclick = $('back').onclick = start;
+const ring = $('ring');
+ring.onpointerdown = e => { if (e.button) return; try { ring.setPointerCapture(e.pointerId); } catch (x) { /* ข้าม */ } press(); };
+ring.onpointerup = ring.onpointercancel = ring.onlostpointercapture = ring.onblur = letGo;
+ring.oncontextmenu = e => e.preventDefault();
+ring.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); press(); } };
+ring.onkeyup = letGo;
 cv.onclick = () => { if (pills.length) sayYes('ปุ่มอ้อน'); };   // ปุ่มอ้อนทุกปุ่ม = ตอบตกลง
 $('copy').onclick = async () => {
   const t = 'ตกลง เป็นแฟนกันนะ';
