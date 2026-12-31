@@ -2,7 +2,7 @@
 <html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>มีเรื่องจะถามน้องนิก</title>
-<meta name="claude:search" content="A playful Thai New Year page that asks someone to be your partner. Pressing No makes the button run away while hundreds of colourful pleading buttons fill the screen. White card on pink with a chibi boy with puppy ears in a blue hoodie. Saying Yes opens a pretend fingerprint scan, held down to finish, then a stamped joke application form. The answer is sent to the person asking, or can be copied. Also known as a will you be my girlfriend or boyfriend page, or a runaway No button prank.">
+<meta name="claude:search" content="A playful Thai New Year page that asks someone to be your partner. Pressing No makes the button run away while hundreds of colourful pleading buttons fill the screen. White card on pink with a chibi boy with puppy ears in a blue hoodie. Saying Yes opens a pretend fingerprint scan, held down to finish, then a stamped joke application form. The finished page can be shared as a picture. Also known as a will you be my girlfriend or boyfriend page, or a runaway No button prank.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0}
@@ -29,7 +29,7 @@ button:focus-visible{outline:3px solid #7a2ee6;outline-offset:3px}
 #no{left:52%;background:#fff;color:#5b4650;border:1.5px solid #a08c95;transition:left .2s,top .2s}
 #note{position:absolute;top:60px;width:100%;margin:0;font-size:15px;color:#75606a}
 #done p{margin:0 0 12px;font-size:16px}
-#copy{background:#e3063a;color:#fff;padding:0 20px;font-size:16px;height:46px}
+#shot{background:#e3063a;color:#fff;padding:0 20px;font-size:16px;height:46px}
 #again{background:#ffe3ea;color:#a30d31;padding:0 22px;font-size:16px;height:46px}
 #ring{position:relative;display:block;margin:0 auto;width:176px;height:176px;border-radius:50%;background:#fff6f8;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #ring svg{width:100%;height:100%;display:block;pointer-events:none}
@@ -57,6 +57,11 @@ body.scan h1,body.end h1{margin:8px 0 12px;font-size:25px}
 #toast.in{transform:none;visibility:visible}
 #toast svg{width:42px;flex:none}
 #toast b{display:block;font-weight:500;font-size:15px}
+#view{position:fixed;z-index:3;inset:0;background:#3a0d1cf0;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px;text-align:center}
+#view img{min-height:0;max-width:100%;flex:0 1 auto;object-fit:contain;border-radius:14px;-webkit-touch-callout:default}
+#view p{margin:0;font-size:15px}
+#view div{display:flex;gap:10px}
+#view a,#view button{display:grid;place-items:center;height:46px;padding:0 22px;border-radius:14px;font:500 16px Mitr,"Noto Sans Thai",sans-serif;text-decoration:none;background:#fff;color:#a30d31}
 @keyframes stamp{from{transform:rotate(-14deg) scale(2.4);opacity:0}}
 [hidden]{display:none!important}
 #pic svg{overflow:visible}.tail{transform-origin:168px 206px;animation:wag .5s ease-in-out infinite alternate}.ear{transform-origin:78px 36px;animation:flop 1.6s ease-in-out infinite alternate}.ear.r{transform-origin:162px 36px;animation-direction:alternate-reverse}
@@ -65,6 +70,7 @@ body.scan h1,body.end h1{margin:8px 0 12px;font-size:25px}
 @keyframes pop{40%{transform:scale(1.09) rotate(-3deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
+<div id="view" role="dialog" aria-label="ภาพหน้าจอ" hidden><img id="photo" alt="ภาพหน้าผลลัพธ์"><p>แตะค้างที่รูปเพื่อบันทึก หรือแคปหน้าจอนี้ได้เลย</p><div><a id="save" download="answer.png">บันทึกรูป</a><button id="close">ปิด</button></div></div>
 <canvas id="cv" aria-hidden="true"></canvas>
 <div id="toast" role="status"><svg viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="12" fill="#e3063a"/><path d="M21 32C4 20 13 9 21 17c8-8 17 3 0 15z" fill="#fff"/></svg><div><b id="toastT"></b><span id="toastM"></span></div></div>
 <main><section>
@@ -75,7 +81,7 @@ body.scan h1,body.end h1{margin:8px 0 12px;font-size:25px}
 <div id="ask"><button id="yes"></button><p id="note" aria-live="polite"></p><button id="no"></button></div>
 <p id="tell"></p>
 <div id="scan" hidden><button id="ring" aria-label="แตะค้างเพื่อสแกนนิ้ว"></button><p id="hint" role="status"></p><small id="joke"></small><button id="back">ย้อนกลับ</button></div>
-<div id="done" hidden><div id="form"><i id="mini"></i><div><b id="formName"></b><span id="who"></span></div><div id="stamp"></div></div><ul id="ticks"></ul><p id="thanks"></p><p id="sent" role="status"></p><button id="copy" hidden>คัดลอกคำตอบ</button> <button id="again">เล่นอีกครั้ง</button></div>
+<div id="done" hidden><div id="form"><i id="mini"></i><div><b id="formName"></b><span id="who"></span></div><div id="stamp"></div></div><ul id="ticks"></ul><p id="thanks"></p><p id="sent" role="status"></p><button id="shot">แคปหน้านี้ส่งต่อ</button> <button id="again">เล่นอีกครั้ง</button></div>
 </section></main>
 <script>
 {
@@ -99,8 +105,8 @@ const TEXT = {
   pleas: ['พลีสสส', 'นะๆๆ เป็นเถอะ', 'ขออีกทีนะ', 'กดผิดใช่ไหม', 'สงสารเค้าหน่อย', 'จะดูแลอย่างดีเลย',
     'เดี๋ยวเลี้ยงหมูกระทะ', 'ปีนี้เหงาพอแล้ว', 'อย่าให้เค้าโสดข้ามปี', 'เคานต์ดาวน์ด้วยกันนะ', 'ไม่เอาไม่ปฏิเสธสิ', 'คิดใหม่ได้ไหม', 'งอนแล้วนะ']
 };
-// ===== แจ้งเตือนผ่านแอป ntfy: กดติดตามหัวข้อนี้ในแอป (เว้นว่าง = ปิดแจ้งเตือน) =====
-const TOPIC = 'ask-ae75043a3ffae094559e';
+// ===== แจ้งเตือนอัตโนมัติ: ปิดอยู่ เพราะ ntfy ไม่รับข้อความจาก github.io =====
+const TOPIC = '';
 // ==================================
 const $ = i => document.getElementById(i), cv = $('cv'), g = cv.getContext('2d');
 const COLORS = ['#e3063a', '#ff7a1a', '#ffc61a', '#19c46b', '#1aa7ee', '#6b2be0', '#ff4f8b'];
@@ -219,6 +225,7 @@ function size() {
 }
 
 // ---------- เกม ----------
+let photo = null;
 const told = {};
 async function tell(key, title, message, tag) {          // ส่งแจ้งเตือนครั้งเดียวต่อเหตุการณ์
   if (told[key]) return true;
@@ -266,7 +273,7 @@ function sayYes(by) {
   how = by; queue = 0; cv.classList.remove('on');
   document.body.className = 'scan';
   mood('shy'); $('title').textContent = TEXT.scanTitle; $('hint').textContent = TEXT.scanHint;
-  $('joke').textContent = `แค่เล่นๆ ไม่ได้เก็บลายนิ้วมือจริง\nสแกนเสร็จแล้ว${TEXT.from}จะรู้คำตอบนะ`;
+  $('joke').textContent = `แค่เล่นๆ ไม่ได้เก็บลายนิ้วมือจริง\n` + (TOPIC ? `สแกนเสร็จแล้ว${TEXT.from}จะรู้คำตอบนะ` : `สแกนเสร็จแล้วแคปหน้าจอส่งให้${TEXT.from}นะ`);
   for (const i of ['from', 'days', 'ask', 'tell']) $(i).hidden = true;
   $('scan').hidden = false; progress(0); $('ring').focus({ preventScroll: true });
 }
@@ -299,11 +306,12 @@ function approve() {
   later(() => $('stamp').classList.add('in'), 500 + TEXT.ticks.length * 600);
   hearts = Array.from({ length: 70 }, () => ({ x: rnd(0, W), y: still ? rnd(0, H) : rnd(-H, 0), v: rnd(1.2, 3.4), s: rnd(.8, 2.2), r: rnd(-.4, .4), p: rnd(0, 6), c: pick(['#e3063a', '#ff4f8b', '#fff', '#ffc61a']) }));
   $('again').focus({ preventScroll: true }); kick();
-  $('copy').hidden = true; $('sent').textContent = `กำลังส่งคำตอบให้${TEXT.from}…`;
+  $('sent').textContent = TOPIC ? `กำลังส่งคำตอบให้${TEXT.from}…` : `กดปุ่มนี้แล้วส่งรูปให้${TEXT.from}ได้เลย`;
+  later(() => { photo = photo || snap(); photo.catch(() => { photo = null; }); }, 1000 + TEXT.ticks.length * 600);
+  if (!TOPIC) return;
   tell('yes', 'ตอบตกลงเป็นแฟนแล้ว!', `ตอบด้วย${how} และสแกนนิ้วยืนยันแล้ว` + (no ? ` หลังกด "ไม่เป็น" ไป ${no} ครั้ง` : ' โดยไม่กด "ไม่เป็น" เลย'), 'heart').then(ok => {
     if (!over) return;
-    $('sent').textContent = ok ? `ส่งคำตอบให้${TEXT.from}แล้ว` : `ส่งแจ้งเตือนไม่ได้ คัดลอกคำตอบไปบอก${TEXT.from}แทนนะ`;
-    $('copy').hidden = ok;
+    $('sent').textContent = ok ? `ส่งคำตอบให้${TEXT.from}แล้ว` : `ส่งแจ้งเตือนไม่ได้ แคปส่งให้${TEXT.from}แทนนะ`;
   });
 }
 function start() {
@@ -321,7 +329,7 @@ function start() {
   $('yes').textContent = TEXT.yes; $('no').textContent = TEXT.no; $('thanks').textContent = TEXT.thanks;
   $('note').textContent = ''; $('no').style.left = $('no').style.top = '';
   $('ask').hidden = false; $('done').hidden = true; mood('shy');
-  $('from').textContent = `${TEXT.to} ${TEXT.from}มีเรื่องจะถาม`; $('tell').hidden = false; $('tell').textContent = `กดแล้ว${TEXT.from}จะรู้คำตอบนะ`; $('copy').textContent = 'คัดลอกคำตอบ';
+  $('from').textContent = `${TEXT.to} ${TEXT.from}มีเรื่องจะถาม`; $('tell').hidden = false; $('tell').textContent = TOPIC ? `กดแล้ว${TEXT.from}จะรู้คำตอบนะ` : `ตอบแล้วแคปหน้าจอส่งให้${TEXT.from}ด้วยนะ`; $('shot').textContent = `แคปส่งให้${TEXT.from}`; photo = null; $('view').hidden = true;
 }
 $('no').onclick = sayNo; $('yes').onclick = () => sayYes('ปุ่ม "' + TEXT.yes + '"'); $('again').onclick = $('back').onclick = start;
 const ring = $('ring');
@@ -331,10 +339,62 @@ ring.oncontextmenu = e => e.preventDefault();
 ring.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); press(); } };
 ring.onkeyup = letGo;
 cv.onclick = () => { if (pills.length) sayYes('ปุ่มอ้อน'); };   // ปุ่มอ้อนทุกปุ่ม = ตอบตกลง
-$('copy').onclick = async () => {
-  const t = 'ตกลง เป็นแฟนกันนะ';
-  try { await navigator.clipboard.writeText(t); $('copy').textContent = 'คัดลอกแล้ว'; } catch (e) { $('sent').textContent = `ส่งข้อความนี้ให้${TEXT.from}: ${t}`; }
+// ---------- วาดหน้าผลลัพธ์ทั้งใบเป็นรูป ----------
+const svgImg = async el => {
+  const b = el.getBoundingClientRect(), c = el.cloneNode(true), im = new Image();
+  c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', b.width * 3); c.setAttribute('height', b.height * 3);
+  im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c));
+  await im.decode(); return im;
 };
+async function snap() {
+  await document.fonts.ready;
+  const pic = document.querySelector('#pic svg'), mini = document.querySelector('#form svg');
+  const imgs = await Promise.all([svgImg(pic), svgImg(mini)]);
+  const box = document.querySelector('section').getBoundingClientRect(), end = $('thanks').getBoundingClientRect().bottom + 26;
+  const cardH = end - box.top, w = Math.min(W, box.width + 48), h = Math.max(cardH + 90, w * 1.55), k = 3;
+  const out = document.createElement('canvas'), c = out.getContext('2d');
+  out.width = w * k; out.height = h * k; c.scale(k, k);
+  c.fillStyle = '#ffc4d2'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 46; i++) {
+    c.save(); c.translate(rnd(0, w), rnd(0, h)); c.rotate(rnd(-.4, .4)); const z = rnd(.8, 2.1); c.scale(z, z);
+    c.fillStyle = pick(['#e3063a', '#ff4f8b', '#fff', '#ffc61a']);
+    c.beginPath(); c.moveTo(0, 9); c.bezierCurveTo(-18, -4, -8, -16, 0, -6); c.bezierCurveTo(8, -16, 18, -4, 0, 9); c.fill(); c.restore();
+  }
+  c.translate((w - box.width) / 2 - box.left, (h - cardH) / 2 - box.top);
+  const rect = (x, y, a, b, q) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, a, b, q); else c.rect(x, y, a, b); };
+  c.save(); c.shadowColor = '#fff'; c.shadowBlur = 26 * k; c.fillStyle = '#fff'; rect(box.left, box.top, box.width, cardH, 26); c.fill(); c.restore();
+  const put = (el, lines, align) => {
+    const b = el.getBoundingClientRect(), st = getComputedStyle(el), lh = b.height / lines.length, pad = parseFloat(st.paddingLeft);
+    c.font = `${st.fontWeight} ${st.fontSize} Mitr,"Noto Sans Thai",sans-serif`; c.fillStyle = st.color; c.textBaseline = 'middle'; c.textAlign = align;
+    lines.forEach((t, n) => c.fillText(t, align === 'center' ? b.left + b.width / 2 : b.left + pad, b.top + lh * (n + .5)));
+  };
+  let b = pic.getBoundingClientRect(); c.drawImage(imgs[0], b.left, b.top, b.width, b.height);
+  put($('title'), [TEXT.doneTitle], 'center');
+  b = $('form').getBoundingClientRect(); rect(b.left, b.top, b.width, b.height, 16); c.fillStyle = '#fff6f8'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#f3c3cf'; c.stroke();
+  b = mini.getBoundingClientRect(); c.drawImage(imgs[1], b.left, b.top, b.width, b.height);
+  put($('formName'), [TEXT.form], 'left'); put($('who'), [$('who').textContent], 'left');
+  for (const li of $('ticks').children) {
+    put(li, [li.textContent], 'left'); b = li.getBoundingClientRect(); const y = b.top + b.height / 2;
+    c.beginPath(); c.moveTo(b.left + 2, y); c.lineTo(b.left + 7, y + 5); c.lineTo(b.left + 15, y - 6); c.lineWidth = 2.5; c.strokeStyle = '#e3063a'; c.stroke();
+  }
+  put($('thanks'), TEXT.thanks.split('\n'), 'center');
+  b = $('stamp').getBoundingClientRect(); c.save(); c.translate(b.left + b.width / 2, b.top + b.height / 2); c.rotate(-14 * Math.PI / 180);
+  c.beginPath(); c.arc(0, 0, 32.5, 0, 7); c.fillStyle = '#fffc'; c.fill(); c.lineWidth = 3; c.strokeStyle = c.fillStyle = '#c9143c'; c.stroke();
+  c.font = '500 15px Mitr,"Noto Sans Thai",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(TEXT.stamp, 0, 1); c.restore();
+  return new Promise((ok, no) => out.toBlob(z => z ? ok(z) : no(new Error('no image')), 'image/png'));
+}
+let shotUrl = '';
+$('shot').onclick = async () => {
+  let blob;
+  try { blob = await (photo = photo || snap()); }
+  catch (e) { photo = null; $('sent').textContent = `สร้างรูปไม่ได้ แคปหน้าจอนี้ส่งให้${TEXT.from}แทนนะ`; return; }
+  const file = new File([blob], 'answer.png', { type: 'image/png' });
+  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; } }
+  catch (e) { if (e.name === 'AbortError') return; }
+  URL.revokeObjectURL(shotUrl); shotUrl = URL.createObjectURL(blob);
+  $('photo').src = $('save').href = shotUrl; $('view').hidden = false; $('close').focus();
+};
+$('close').onclick = () => { $('view').hidden = true; $('shot').focus(); };
 addEventListener('resize', size);
 size(); start();
 }
